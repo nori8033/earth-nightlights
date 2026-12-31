@@ -14,7 +14,7 @@ import numpy as np
 from PIL import Image
 
 from .calibration import calibrate
-from .lamps import LAMPS
+from .lamps import LAMPS, smoothstep
 from .optics import spread, spread_native
 from .selection import cell_side
 from .settings import BACKGROUND, OBS, PARAMETERS, RENDER_ZOOM, SIDE, WORLD_CELLS
@@ -42,6 +42,8 @@ def margin(zoom):
     # The widest local mean uses a quarter-resolution grid. Include its
     # area samples and interpolation on the return to the Z12 grid.
     radius += 4 * (math.ceil(3 * E["district_sigma_px"] / 4) + 2)
+    # Only the gap filter follows district contrast. The power filter runs in parallel.
+    radius += E["detail_radius_px"]
     width = (EDGE << (RENDER_ZOOM - zoom)) + radius + 8
     return min(SIDE, ALIGN * math.ceil(width / ALIGN))
 
@@ -81,6 +83,7 @@ def expose(flux, light, urban):
     rgb *= -gain[..., None]
     np.expm1(rgb, out=rgb)
     rgb *= -(255 / 250)
+    rgb *= E["preclip_gain"]
     np.minimum(rgb, 1, out=rgb)
     # Scale all channels together to preserve hue. Apply the dark cutoff
     # before the curve so it does not discard faint settlements.
@@ -134,6 +137,52 @@ def local_contrast(rgb, urban):
     return rgb * np.maximum(gain, floor)[..., None]
 
 
+def finish_light(rgb, power):
+    """Shape display light using the original optical power in radiance units.
+
+    Both filters have finite support on the Z12 grid. Apply the same gains to
+    all channels and keep the dawn fraction independent of display contrast.
+    """
+    width = 2 * E["detail_radius_px"] + 1
+    luma = rgb @ WEIGHTS
+    mid = smoothstep((luma - 0.10) / 0.26) * smoothstep((0.97 - luma) / 0.34)
+    rgb = rgb * (1 - E["midtone_reduction"] * mid)[..., None]
+    del mid
+
+    # Deepen troughs between lamps in lit neighborhoods, sparing faint lights.
+    luma = rgb @ WEIGHTS
+    local = cv2.GaussianBlur(luma, (width, width), 1.5)
+    gap = smoothstep((local - luma - 0.01) / 0.16) * smoothstep((local - 0.12) / 0.24)
+    visible = smoothstep((luma - 0.085) / 0.12)
+    del local
+
+    # Limit the chroma gain to the available headroom in both directions.
+    low = np.minimum(np.minimum(rgb[..., 0], rgb[..., 1]), rgb[..., 2])
+    high = brightest(rgb)
+    boost = np.minimum(E["chroma_boost"] * visible, low / np.maximum(luma - low, 1e-6))
+    boost = np.minimum(boost, (1 - high) / np.maximum(high - luma, 1e-6))
+    del low, high
+    rgb += (rgb - luma[..., None]) * boost[..., None]
+    rgb *= (1 - E["gap_reduction"] * gap * visible)[..., None]
+    del gap, visible, boost
+
+    # Only prominent sources should reach white. Measure their prominence
+    # before the exponential response compresses differences in bright areas.
+    weight = smoothstep((rgb @ WEIGHTS - 0.32) / 0.32)
+    power = power / E["unit_radiance"]
+    ratio = power / (cv2.GaussianBlur(power, (width, width), 1.6) + 0.1)
+    prominence = smoothstep((ratio - 0.82) / 1.25)
+    strength = smoothstep((power - 3.5) / 10)
+    gain = 1 + weight * (
+        -E["field_reduction"]
+        + E["prominence_gain"] * prominence
+        + E["power_gain"] * strength
+    )
+    rgb *= gain[..., None]
+    # Chroma at the gamut boundary can round just below zero before gamma.
+    return np.clip(rgb, 0, 1, out=rgb)
+
+
 def render_patch(lights, reference, evening, pad, box=None):
     """Render a cell, or a box of it, with a margin from the data of nine cells.
 
@@ -180,8 +229,8 @@ def render_patch(lights, reference, evening, pad, box=None):
     rgb = expose(blurred[..., :3], light, urban)
     total = blurred[..., :3] @ WEIGHTS
     off = np.divide(blurred[..., 3], total, out=np.zeros_like(total), where=total > 0)
-    del blurred, total
-    rgb = local_contrast(rgb, urban)
+    del blurred, light
+    rgb = finish_light(local_contrast(rgb, urban), total)
     off[brightest(rgb) == 0] = 0
     return rgb, np.clip(off, 0, 1)
 

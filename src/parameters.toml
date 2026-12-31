@@ -8,7 +8,7 @@ world_zoom = [0, 12] # Inclusive range for a complete atlas.
 # Increase the version when a code change alters output pixels or checkpoint files.
 # Unfinished builds resume and regions merge only within one version.
 [render]
-version = 2
+version = 3
 
 [limits]
 reserve_gib = 2
@@ -140,6 +140,8 @@ halo_share = 0.15
 # Dimensionless exponential response and display curve. Chosen against
 # Z11 Tokyo, checking neighborhood contrast and the lights at Haneda.
 response = 0.74
+# Dimensionless gain immediately before the display ceiling.
+preclip_gain = 0.95
 # Dimensionless peak input to the exponential and remaining range above it.
 highlight_start = 2.1
 highlight_range = 1.6
@@ -162,6 +164,16 @@ district_sigma_px = 12
 residential_detail = 0.16
 block_contrast = 1.2
 center_detail = 2.1
+# Fractional changes to display light on the Z12 grid.
+midtone_reduction = 0.22
+chroma_boost = 0.30
+gap_reduction = 0.26
+# Radius in Z12 pixels shared by the two local light filters.
+detail_radius_px = 4
+# Fractional gains for a bright field, local prominence and absolute power.
+field_reduction = 0.22
+prominence_gain = 0.32
+power_gain = 0.12
 
 [osm]
 # Kinds of water polygon in the tiles.

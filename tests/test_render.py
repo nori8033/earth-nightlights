@@ -78,6 +78,37 @@ class OpticsTest(unittest.TestCase):
         self.assertTrue(np.all(rgb[0, 3:, 0] < plain[0, 3:, 0]))
         self.assertTrue(np.all(rgb[0, 1:, 0] > rgb[0, 1:, 1]))
 
+    def test_finish_preserves_shadows_and_separates_bright_points(self):
+        rgb = np.full((32, 32, 3), 0.88, "f")
+        rgb[:, :4] = 0
+        rgb[:, 4:6] = [0.04, 0.03, 0.02]
+        power = np.full((32, 32), 4 * render.E["unit_radiance"], "f")
+        power[16, 16] *= 8
+        result = render.finish_light(rgb, power)
+        np.testing.assert_array_equal(result[:, :6], rgb[:, :6])
+        np.testing.assert_array_equal(result[16, 16], np.ones(3))
+        self.assertEqual(np.count_nonzero(np.all(result == 1, axis=2)), 1)
+        self.assertLess(result[16, 15, 0], rgb[16, 15, 0])
+        self.assertEqual(result.dtype, np.float32)
+
+    def test_chroma_stays_in_gamut_before_linearization(self):
+        rng = np.random.default_rng(71)
+        rgb = rng.random((128, 128, 3), dtype="f")
+        rgb[..., 2] *= 0.05
+        result = render.finish_light(rgb, np.ones(rgb.shape[:2], "f"))
+        self.assertTrue(np.all((result >= 0) & (result <= 1)))
+        with np.errstate(invalid="raise"):
+            render.linear_light(result, result[..., 0])
+
+    def test_finish_retains_warm_and_cool_hues(self):
+        for color in ([0.42, 0.35, 0.28], [0.28, 0.35, 0.42]):
+            rgb = np.full((16, 16, 3), color, "f")
+            result = render.finish_light(rgb, np.ones((16, 16), "f"))
+            self.assertGreater(np.ptp(result[8, 8]), np.ptp(rgb[8, 8]))
+            self.assertEqual(result[8, 8].argmax(), rgb[8, 8].argmax())
+            self.assertLess(result[8, 8] @ render.WEIGHTS, rgb[8, 8] @ render.WEIGHTS)
+
+    @mock.patch.dict(render.E, preclip_gain=1)
     def test_sparse_lights_keep_more_of_their_midtones(self):
         levels = np.array([0, 12, 50, 400], "f")
         flux = np.broadcast_to(levels[None, :, None], (2, 4, 3))
@@ -266,7 +297,7 @@ class RenderTest(unittest.TestCase):
         lost = (small**2.2 @ render.WEIGHTS * share).mean()
         self.assertAlmostEqual(float(lost), float((weights * off).mean()), places=4)
 
-    @mock.patch.dict(render.E, highlight_start=10)
+    @mock.patch.dict(render.E, highlight_start=10, preclip_gain=1)
     def test_shoulder_lowers_only_tones_below_the_peak(self):
         flux = np.repeat(np.linspace(0, 400, 4000, dtype="f")[None, :, None], 3, 2)
         light = np.full(flux.shape[:2], 30, "f")

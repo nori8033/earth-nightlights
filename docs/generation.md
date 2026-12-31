@@ -112,17 +112,23 @@ The command stops if the regions
 - repeat a region or disagree where they overlap
 - contain changed files or missing tiles
 
-### Renderer version 2
+## Renderer version 3
 
-Version 2 changes the lamp mix and compresses bright sources on the Z12 grid.
+Version 3 adjusts the lamp mix and separates bright sources on the Z12 grid.
 The strongest RGB channel controls one exposure gain before the exponential
-response. Z12 uses lossless WebP method 2. For a world build or merge, each
+response. After local contrast, the renderer lowers midtones, deepens gaps
+between lights and increases chroma within the available RGB range. The final
+gain compares each source with nearby light using its power before exposure.
+This lets a strong isolated light reach white while retaining detail in a
+bright district. The dawn share still comes from the original optical power.
+
+Z12 uses lossless WebP method 2. For a world build or merge, each
 source pair is decoded once for the direct reductions through Z8. Every level
 averages the original linear light and dawn loss. The renderer still commits
 each zoom of each block separately.
 
 Use a fresh destination and regenerate both layers with the same version on
-all workers. Version 1 checkpoints and regions cannot be reused with version 2.
+all workers. Checkpoints and regions from versions 1 and 2 cannot be reused with version 3.
 The renderer version is independent of the public archive URL.
 
 ## Resume a build
