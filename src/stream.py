@@ -27,7 +27,7 @@ from .night_lights import coverage_z9, lit_cells
 from .output import encode_webp, encoded_tiles
 from .output import tiles as split_tiles
 from .prepare import prepare
-from .pyramid import reduce_tile
+from .pyramid import reduce_tile, reduce_tiles
 from .ranges import discard
 from .regions import Region, ring
 from .render import render_tile_area
@@ -216,6 +216,41 @@ def render_blocks(root, strip, pool, asset, zoom, release, area):
         yield block, results(cells)
 
 
+def derive_group(root, source, levels, x, y, lowest):
+    """Decode each source pair once for all unfinished direct reductions."""
+    scales = {1 << (source - z): z for z in levels}
+    result = defaultdict(list)
+    root_factor = 1 << (source - lowest)
+    groups = reduce_tiles(reader(root, source), x, y, scales, root_factor)
+    for factor, i, j, images in groups:
+        zoom = scales[factor]
+        if pair := atlas.encoded(*images, zoom):
+            result[zoom].append((i, j, *pair))
+    return result
+
+
+def derive_direct(root, db, pool, source, levels):
+    """Share work within a Z5 block, keeping independent zoom checkpoints."""
+    blocks = defaultdict(list)
+    lowest = min(levels)
+    for tile in atlas.reduction_tiles(db, source, lowest):
+        blocks[atlas.block_of(*tile, lowest)].append(tile)
+    done = {z: atlas.finished(db, z) for z in levels}
+    for block in sorted(blocks):
+        pending = [z for z in levels if block not in done[z]]
+        if not pending:
+            continue
+        # Include the lowest level in the traversal even if it is complete.
+        jobs = [
+            pool.submit(derive_group, root, source, pending, *tile, lowest)
+            for tile in sorted(blocks[block])
+        ]
+        for zoom in reversed(pending):
+            results = ({"tiles": job.result()[zoom]} for job in jobs)
+            atlas.write_block(db, root, zoom, block, results)
+            log.info(f"Z{zoom} block {block[0]}-{block[1]}")
+
+
 def derive(root, db, pool, source, zoom):
     """Reduce the highest level through Z8, then each successive overview."""
     blocks = defaultdict(set)
@@ -268,8 +303,12 @@ def build_atlas(root, config, cells, workers, fill):
         atlas.start(db, config, cells)
         atlas.verify(db, root)
         fill(db, pool, plan(cells, atlas.finished(db, top)))
+        direct = [z for z in zooms[:-1] if z >= 8]
+        if len(direct) > 1:
+            derive_direct(root, db, pool, top, direct)
         for zoom in reversed(zooms[:-1]):
-            derive(root, db, pool, top, zoom)
+            if zoom < 8 or len(direct) <= 1:
+                derive(root, db, pool, top, zoom)
 
 
 def produce(root, asset, zooms, workers, *, area=None):

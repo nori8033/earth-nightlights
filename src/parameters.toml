@@ -8,7 +8,7 @@ world_zoom = [0, 12] # Inclusive range for a complete atlas.
 # Increase the version when a code change alters output pixels or checkpoint files.
 # Unfinished builds resume and regions merge only within one version.
 [render]
-version = 1
+version = 2
 
 [limits]
 reserve_gib = 2
@@ -100,13 +100,13 @@ warm = 0.3
 [lamp_color]
 warm = [1.51, 0.92, 0.36]
 cool = [0.71, 1.04, 1.39]
-neutral = [1.04, 1.02, 0.89]
-warm_share = 0.36
-cool_share = 0.22
-road_warm = 0.13
+neutral = [1.01, 1.02, 0.97]
+warm_share = 0.28
+cool_share = 0.29
+road_warm = 0.08
 # Maximum increase in warm-lamp probability for the shop component.
 # Matched against bright road pixels in the Tokyo and LA Z11 samples.
-shop_warm = 0.32
+shop_warm = 0.23
 mast_warm = 0.1
 # Weight of the individual draw against the average color of the place.
 single_lamp = 0.7
@@ -140,6 +140,9 @@ halo_share = 0.15
 # Dimensionless exponential response and display curve. Chosen against
 # Z11 Tokyo, checking neighborhood contrast and the lights at Haneda.
 response = 0.74
+# Dimensionless peak input to the exponential and remaining range above it.
+highlight_start = 2.1
+highlight_range = 1.6
 # Extra exposure divisor in bright urban areas. Target about 4% less Z11
 # display luminance in central Tokyo and Los Angeles.
 center_reduction = 0.09

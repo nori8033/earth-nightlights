@@ -3,7 +3,7 @@
 import numpy as np
 from PIL import Image
 
-from .render import from_images, reduce_light, to_images
+from .render import from_images, linear_light, reduce_light, reduce_linear, to_images
 from .settings import SIDE, TILE
 
 
@@ -27,19 +27,49 @@ def reduce_images(image, mask, factor):
     return result
 
 
-def reduce_tile(read, x, y, factor):
-    """Combine the tiles below one parent. An absent tile holds no light.
+def reduce_tiles(read, x, y, factors, root_factor):
+    """Yield direct reductions below one parent, root_factor source tiles per side.
 
-    Each read returns an (RGB, L) pair, None for darkness, or raises for missing
-    data. Four levels need no more memory than one row of tiles.
+    Visit the quadtree depth first. Only one destination per requested level
+    is live. An absent source contributes zero to every ancestor.
     """
-    size = TILE // factor
-    light, off = np.zeros((TILE, TILE, 3), "f"), np.zeros((TILE, TILE), "f")
-    for j in range(factor):
-        for i in range(factor):
-            pair = read(x * factor + i, y * factor + j)
+    active = {}
+
+    def visit(i, j, factor):
+        if factor == 1:
+            pair = read(i, j)
             if pair is None:
-                continue
-            box = np.s_[j * size : (j + 1) * size, i * size : (i + 1) * size]
-            light[box], off[box] = reduce_light(*from_images(*pair), factor)
-    return to_images(light, off) if light.any() else None
+                return
+            samples = linear_light(*from_images(*pair))
+            for scale in factors:
+                # A sparse parent often has many empty subtrees.
+                if scale not in active:
+                    active[scale] = (
+                        np.zeros((TILE, TILE, 3), "f"),
+                        np.zeros((TILE, TILE), "f"),
+                    )
+                light, off = active[scale]
+                size = TILE // scale
+                u, v = i % scale * size, j % scale * size
+                box = np.s_[v : v + size, u : u + size]
+                light[box], off[box] = reduce_linear(*samples, scale)
+            return
+
+        for dy in (0, 1):
+            for dx in (0, 1):
+                yield from visit(2 * i + dx, 2 * j + dy, factor // 2)
+        if factor in active:
+            light, off = active.pop(factor)
+            if light.any():
+                yield factor, i, j, to_images(light, off)
+
+    yield from visit(x, y, root_factor)
+
+
+def reduce_tile(read, x, y, factor):
+    """Combine the source tiles of one parent."""
+    if factor == 1:
+        return read(x, y)
+    for _, _, _, pair in reduce_tiles(read, x, y, (factor,), factor):
+        return pair
+    return None

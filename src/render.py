@@ -48,8 +48,10 @@ def margin(zoom):
 
 def rasterize(lights, width, height):
     """Accumulate flux and the dawn loss in the same Z12 pixel."""
-    x, y = np.floor(lights[:, :2]).astype(int).T
-    index = y * width + x
+    # Coordinates are nonnegative within the patch, so truncation is floor.
+    index = lights[:, 1].astype(np.intp)
+    index *= width
+    index += lights[:, 0].astype(np.intp)
     rgb = lights[:, 2:5]
     off = (rgb @ WEIGHTS) * lights[:, 5]
     points = np.empty((width * height, 4), "f")
@@ -62,12 +64,24 @@ def rasterize(lights, width, height):
 
 def expose(flux, light, urban):
     """Apply the exponential native response, then separate bright tones."""
-    power = flux / E["unit_radiance"]
+    rgb = flux / E["unit_radiance"]
     # Meter bright districts before the exponential curve clips their highlights.
     center = urban * np.clip((light - 30) / 70, 0, 1)
     divisor = (1 + 0.30 * urban) * (1 + E["center_reduction"] * center)
-    rgb = -np.expm1(-E["response"] * power / divisor[..., None])
-    rgb = np.minimum(rgb * (255 / 250), 1)
+    rgb *= E["response"]
+    rgb /= divisor[..., None]
+    # Apply one gain before the exponential. The peak approaches start + range
+    # with a unit slope at the join. Below the join the gain is exactly one.
+    peak = brightest(rgb)
+    start = E["highlight_start"]
+    excess = np.maximum(peak - start, 0)
+    gain = 1 - (excess / (E["highlight_range"] + excess)) * (
+        excess / np.maximum(peak, start)
+    )
+    rgb *= -gain[..., None]
+    np.expm1(rgb, out=rgb)
+    rgb *= -(255 / 250)
+    np.minimum(rgb, 1, out=rgb)
     # Scale all channels together to preserve hue. Apply the dark cutoff
     # before the curve so it does not discard faint settlements.
     peak = brightest(rgb)
@@ -176,15 +190,25 @@ def reduce_light(rgb, off, factor):
     """Average linear light. Weight the dawn share by the light it removes."""
     if factor == 1:
         return rgb, off
+    return reduce_linear(*linear_light(rgb, off), factor)
+
+
+def linear_light(rgb, off):
+    """Prepare direct reductions once, including the light lost at dawn."""
     linear = rgb**GAMMA
     luma = linear @ WEIGHTS
-    size = rgb.shape[1] // factor, rgb.shape[0] // factor
+    return linear, luma, luma * off
+
+
+def reduce_linear(linear, luma, loss, factor):
+    """Average the original samples, without rounding intermediate zooms."""
+    size = luma.shape[1] // factor, luma.shape[0] // factor
 
     def mean(image):
         return cv2.resize(image, size, interpolation=cv2.INTER_AREA)
 
     total = mean(luma)
-    off = np.divide(mean(luma * off), total, out=np.zeros_like(total), where=total > 0)
+    off = np.divide(mean(loss), total, out=np.zeros_like(total), where=total > 0)
     return mean(linear) ** (1 / GAMMA), off
 
 

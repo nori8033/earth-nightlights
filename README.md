@@ -38,7 +38,7 @@ pmtiles extract https://earth-nightlights.chizumon.dev/v1/earth.pmtiles tokyo.pm
 
 For dawn, repeat the command with `earth-dawn.pmtiles` and a separate output file. Check that both `release_id` values match before [applying the dawn mask](docs/generation.md#use-the-results).
 
-The published v1 tiles retain the original rendering. The current generator filters out junction lights on water, so a new build can differ slightly near shorelines and bridges.
+The published v1 tiles and the example above retain the original rendering. [Renderer version 2](docs/generation.md#renderer-version-2) changes the lamp colors, compresses highlights and filters out junction lights on water.
 
 ## Generate your own tiles
 

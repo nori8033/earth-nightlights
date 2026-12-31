@@ -25,7 +25,7 @@ def encode_webp(image, zoom):
         buffer,
         "WEBP",
         lossless=True,
-        method=5 if zoom == RENDER_ZOOM else 3,
+        method=2 if zoom == RENDER_ZOOM else 3,
         exact=True,
     )
     return buffer.getvalue()

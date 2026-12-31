@@ -180,6 +180,27 @@ class StreamTest(unittest.TestCase):
             dict(all_tiles(MemorySource((reference / "night.pmtiles").read_bytes()))),
         )
 
+    def test_resume_between_direct_levels_preserves_both_layers(self):
+        zooms = (8, 9, 10, 11)
+        write = atlas.write_block
+
+        def stop(db, root, zoom, block, results):
+            if zoom == 9:
+                raise InterruptedError
+            write(db, root, zoom, block, results)
+
+        with patch.object(atlas, "write_block", stop), self.assertRaises(InterruptedError):
+            self.run_atlas("partial", zooms)
+        self.run_atlas("partial", zooms)
+        self.assertEqual(self.rendered, CELLS)
+        self.run_atlas("complete", zooms)
+
+        def rows(name):
+            with closing(sqlite3.connect(self.root / name / "index.sqlite")) as db:
+                return set(db.execute("SELECT * FROM tiles"))
+
+        self.assertEqual(rows("partial"), rows("complete"))
+
     def check_sums(self, folder):
         manifest = folder / "SHA256SUMS"
         expected = {

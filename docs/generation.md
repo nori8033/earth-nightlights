@@ -112,6 +112,19 @@ The command stops if the regions
 - repeat a region or disagree where they overlap
 - contain changed files or missing tiles
 
+### Renderer version 2
+
+Version 2 changes the lamp mix and compresses bright sources on the Z12 grid.
+The strongest RGB channel controls one exposure gain before the exponential
+response. Z12 uses lossless WebP method 2. For a world build or merge, each
+source pair is decoded once for the direct reductions through Z8. Every level
+averages the original linear light and dawn loss. The renderer still commits
+each zoom of each block separately.
+
+Use a fresh destination and regenerate both layers with the same version on
+all workers. Version 1 checkpoints and regions cannot be reused with version 2.
+The renderer version is independent of the public archive URL.
+
 ## Resume a build
 
 Keep the `.earth-nightlights/` directory next to the destination. Run the command with `--resume` and the original `-o` path. The checkpoint restores the area, zooms and format. You can change the worker count and turn `-v` on or off when resuming.

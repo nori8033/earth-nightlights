@@ -3,7 +3,7 @@
 import unittest
 
 import numpy as np
-from earth_nightlights.pyramid import reduce_images, reduce_tile
+from earth_nightlights.pyramid import reduce_images, reduce_tile, reduce_tiles
 from earth_nightlights.settings import BACKGROUND
 from PIL import Image
 
@@ -23,6 +23,32 @@ class PyramidTest(unittest.TestCase):
 
         for tile, expected in zip(reduce_tile(read, 1, 2, 4), whole, strict=True):
             np.testing.assert_array_equal(tile, expected)
+
+    def test_direct_levels_share_reads_and_match_separate_reductions(self):
+        rng = np.random.default_rng(42)
+        tile = tuple(
+            Image.fromarray(rng.integers(0, 256, shape, "uint8"))
+            for shape in ((256, 256, 3), (256, 256))
+        )
+
+        def source(x, y):
+            return tile if (x + y) % 5 == 0 else None
+
+        for factors in ((2, 4, 8, 16), (2, 8)):
+            seen = set()
+
+            def read(x, y):
+                self.assertNotIn((x, y), seen)
+                seen.add((x, y))
+                return source(x, y)
+
+            got = list(reduce_tiles(read, 1, 2, factors, 16))
+            self.assertEqual(len(seen), 256)
+            self.assertEqual({f for f, *_ in got}, set(factors))
+            for f, x, y, pair in got:
+                expected = reduce_tile(source, x, y, f)
+                for image, ref in zip(pair, expected, strict=True):
+                    np.testing.assert_array_equal(image, ref)
 
     def test_constant_light_keeps_its_color(self):
         tile = Image.new("RGB", (256, 256), (130, 129, 114))

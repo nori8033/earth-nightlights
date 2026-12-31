@@ -65,6 +65,19 @@ class OpticsTest(unittest.TestCase):
         self.assertTrue(np.all(after[:, 10] < 1))
         np.testing.assert_array_equal(after > 0, rgb > 0)
 
+    def test_highlights_retain_order_and_leave_midtones_alone(self):
+        x = np.array([[0, 1, 2, 3, 4, 6, 8, 12]], "f")
+        flux = x[..., None] * np.array([1, 0.8, 0.5], "f")
+        flux *= render.E["unit_radiance"] / render.E["response"]
+        light = np.ones_like(x)
+        rgb = render.expose(flux, light, light * 0)
+        with mock.patch.dict(render.E, highlight_start=20):
+            plain = render.expose(flux, light, light * 0)
+        np.testing.assert_array_equal(rgb[:, :3], plain[:, :3])
+        self.assertTrue(np.all(np.diff(rgb[0, :, 0]) > 0))
+        self.assertTrue(np.all(rgb[0, 3:, 0] < plain[0, 3:, 0]))
+        self.assertTrue(np.all(rgb[0, 1:, 0] > rgb[0, 1:, 1]))
+
     def test_sparse_lights_keep_more_of_their_midtones(self):
         levels = np.array([0, 12, 50, 400], "f")
         flux = np.broadcast_to(levels[None, :, None], (2, 4, 3))
@@ -72,7 +85,7 @@ class OpticsTest(unittest.TestCase):
         rgb = render.expose(flux, np.ones_like(urban), urban)
         self.assertTrue(np.all(rgb[:, 0] == 0))
         self.assertTrue(np.all(rgb[0, 1:3] > rgb[1, 1:3]))
-        self.assertTrue(np.all(rgb[:, -1] > 0.97))
+        self.assertTrue(np.all((rgb[:, -1] > 0.90) & (rgb[:, -1] < 0.99)))
         self.assertTrue(np.all(np.diff(rgb, axis=1) > 0))
 
 
@@ -253,6 +266,7 @@ class RenderTest(unittest.TestCase):
         lost = (small**2.2 @ render.WEIGHTS * share).mean()
         self.assertAlmostEqual(float(lost), float((weights * off).mean()), places=4)
 
+    @mock.patch.dict(render.E, highlight_start=10)
     def test_shoulder_lowers_only_tones_below_the_peak(self):
         flux = np.repeat(np.linspace(0, 400, 4000, dtype="f")[None, :, None], 3, 2)
         light = np.full(flux.shape[:2], 30, "f")

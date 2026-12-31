@@ -39,7 +39,7 @@ class Region:
             x = pad + i * SIDE + lights[:, 0]
             y = pad + j * SIDE + lights[:, 1]
             inside = (x >= 0) & (x < size) & (y >= 0) & (y < size)
-            lights = np.array(lights[inside])
+            lights = lights[inside]
             lights[:, 0], lights[:, 1] = x[inside], y[inside]
             found.append(lights)
         return np.concatenate(found)

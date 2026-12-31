@@ -199,7 +199,12 @@ def classify(layer, shape, tags):
 
 def paths(geometry):
     """Decode tile commands into vertices and the vertex count of each path."""
-    values = varints(geometry)
+    # Most individual features are too short to amortize vectorized decoding.
+    values = (
+        np.asarray(integers(geometry), np.int64)
+        if len(geometry) < 96
+        else varints(geometry)
+    )
     coordinates = np.ones(len(values), bool)
     sizes = []
     pos = 0
@@ -299,6 +304,8 @@ def lines(geometry, keys, side):
     result = np.zeros((side, side), np.uint8)
     for key in set(keys) & geometry.keys():
         points, sizes, _ = geometry[key]
-        parts = np.split(np.rint(points * side).astype(np.int32), np.cumsum(sizes)[:-1])
+        vertices = np.rint(points * side).astype(np.int32)
+        ends = np.cumsum(sizes)
+        parts = [vertices[a:b] for a, b in zip(ends - sizes, ends, strict=True)]
         cv2.polylines(result, parts, False, 1)
     return result > 0
