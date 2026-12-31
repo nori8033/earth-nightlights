@@ -1,0 +1,92 @@
+# External inputs: where they come from, which version to use and how to check them.
+# Change a source here. Modules read these values and contain no addresses.
+# Record terms and attribution in CREDITS.md.
+
+# Credits written to every output. They name the sources, not a license.
+[output]
+attribution = 'Map data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via Protomaps. GHSL © European Union. VIIRS by EOG and OpenGeoHub. Rendered with <a href="https://github.com/nori8033/earth-nightlights">Earth Nightlights</a>.'
+
+[http]
+user_agent = "Earth-Nightlights/1.0.0"
+attempts = 4
+timeout_s = 90
+# Read ranges in blocks of this size and join requests separated by no more.
+range_gap_bytes = 65_536
+# Minimum pause after each response, by host. Object storage needs little.
+default_interval_s = 2
+
+[http.interval_s]
+"jrc-ghsl.s3.eu-central-1.amazonaws.com" = 0.1
+"build.protomaps.com" = 0.2
+"zenodo.org" = 1
+
+# Protomaps basemap built from OpenStreetMap. The host keeps daily builds for a
+# week and the last build of each version for longer. This is the last build of
+# version 4.15.1. Use --protomaps for a newer build or your own copy. Protomaps
+# discourages linking to its files, so use a copy for a large run.
+[tiles]
+url = "https://build.protomaps.com/20260811.pmtiles"
+# Zoom 12 is the lowest level with tunnel flags and local roads.
+zoom = 12
+# The PMTiles header and root directory always fit.
+header_bytes = 16_384
+# Repeated tiles such as open ocean are smaller than this. Cells share them.
+shared_tile_bytes = 4_096
+
+# OurAirports, public domain, WGS84 degrees. One CSV per maintainer refresh.
+[airports]
+url = "https://raw.githubusercontent.com/davidmegginson/ourairports-data/2dcbf5ce719c477e73aaa4b1c6013bbd73fa0bc4/airports.csv"
+date = "2026-12-26"
+
+# OpenStreetMap via one global Overpass query per maintainer refresh.
+# The generator reads only the bundled ZIP. Input coordinates are WGS84.
+[aprons]
+url = "https://overpass-api.de/api/interpreter"
+snapshot = "2026-12-14T01:00:01Z"
+retrieved = "2026-12-27"
+query = '[out:json][timeout:150][date:"{snapshot}"];(wr["aeroway"="apron"];wr["area:aeroway"="apron"];);out geom;'
+half_width_km = 3
+# Integer coordinates per Web Mercator Z9 cell, about 5 mm at the equator.
+units_per_cell = 16777216
+copyright_url = "https://www.openstreetmap.org/copyright"
+license = "https://opendatacommons.org/licenses/odbl/1-0/"
+
+# JRC GHSL R2023A, epoch 2020, 100 m: built surface, the part that is not
+# residential, and building volume. All three share one grid.
+[ghsl]
+crs = "ESRI:54009"
+origin_m = [-18_041_000, 9_000_000]
+pixel_m = 100
+# The block index occupies the first 2.65 MB of each file.
+index_bytes = 2_752_512
+
+[ghsl.url]
+built = "https://jrc-ghsl.s3.eu-central-1.amazonaws.com/ghs-built-s/r2023a/54009/100m/2020/GHS_BUILT_S_E2020_GLOBE_R2023A_54009_100_V1_0.tif"
+nonresidential = "https://jrc-ghsl.s3.eu-central-1.amazonaws.com/ghs-built-s-nres/r2023a/54009/100m/2020/GHS_BUILT_S_NRES_E2020_GLOBE_R2023A_54009_100_V1_0.tif"
+volume = "https://jrc-ghsl.s3.eu-central-1.amazonaws.com/ghs-built-v/r2023a/54009/100m/2020/GHS_BUILT_V_E2020_GLOBE_R2023A_54009_100_V1_0.tif"
+
+# Annual mean night light with background, fires and aurora removed (VNL V2.2
+# average_masked, Earth Observation Group, Colorado School of Mines), republished
+# by OpenGeoHub as one Cloud Optimized GeoTIFF per year. CC BY 4.0, no account.
+# The grid values below belong to this product. Check them when you change the URL.
+[night_lights]
+url = "https://zenodo.org/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif"
+# Covers the block index that precedes the image data.
+header_bytes = 196608
+width = 86400
+height = 35849
+samples_per_degree = 240
+# Northwest corner of the original VNL grid in degrees. The file itself states
+# (-180, 87.37), which displaces every sample by 0.5 columns and 0.3 rows.
+origin = [-180.00208333333333, 87.36875]
+# Earlier rows are empty, except for a false line of light at 75 degrees north.
+first_row = 2969
+# Stored value times the GDAL scale tag gives this many units per nW/cm2/sr.
+units_per_radiance = 10
+# Smallest sample in nW/cm2/sr that makes a zoom 9 cell worth rendering.
+lit_radiance = 1
+
+# Web map labels (tools/map_cities.py), not a renderer input:
+# Natural Earth 1:10m populated places v5.1.2, public domain,
+# https://naturalearth.s3.amazonaws.com/10m_cultural/ne_10m_populated_places.zip
+# Five capital points from Wikidata P625, CC0, retrieved 2026-12-28.

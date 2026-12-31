@@ -1,0 +1,104 @@
+/* Keep controls outside the tile pane and leave the center free for inspecting lights. */
+* { box-sizing: border-box }
+:root { color-scheme: dark; --gold: #ffce82; --edge: #ffffff30 }
+body {
+  margin: 0; height: 100vh; height: 100dvh; display: grid; grid-template-rows: auto 1fr auto;
+  background: #090e16; color: #f6f6f4; font: 15px/1.5 system-ui, sans-serif;
+}
+header, footer, label, button { display: flex; align-items: center }
+header, footer { padding: 12px 22px; gap: 12px; border-bottom: 1px solid var(--edge) }
+h1 a { display: flex; align-items: center; gap: 12px; color: inherit; text-decoration: none; white-space: nowrap }
+h1 a:hover, h1 a:focus-visible { color: var(--gold) }
+h1 { font-size: 20px; margin: 0 auto 0 0; letter-spacing: -.6px }
+svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
+.logo { width: 34px; height: 34px }
+button, select { background: transparent; font: inherit; color: inherit; cursor: pointer; border: none }
+button { gap: 7px; min-height: 40px; justify-content: center }
+button:hover, button:focus-visible, a, .city svg:first-child { color: var(--gold) }
+.city { position: relative; background: #151e2a; border-radius: 9px; border: 1px solid var(--edge) }
+.city svg { position: absolute; left: 12px; pointer-events: none }
+.city svg:last-child { left: auto; right: 10px; width: 16px }
+select { appearance: none; width: 215px; padding: 9px 34px 9px 40px; text-overflow: ellipsis }
+option { background: #151e2a }
+main { position: relative; isolation: isolate }
+#map { position: absolute; inset: 0; background: #030509; z-index: 0 }
+#status, .leaflet-control-zoom.leaflet-bar, dialog {
+  background: #0c1420ef; border: 1px solid var(--edge); border-radius: 14px;
+  box-shadow: 0 5px 24px #0006; backdrop-filter: blur(14px)
+}
+#status {
+  position: absolute; top: 16px; left: 50%; transform: translateX(-50%); font-size: 14px;
+  padding: 7px 14px; text-align: center; width: max-content; max-width: 70%;
+}
+#status:empty { display: none }
+.leaflet-top.leaflet-right .leaflet-control-zoom { margin: 18px; overflow: hidden }
+.leaflet-control-zoom.leaflet-bar a { color: white; background: transparent; height: 42px; width: 42px; line-height: 42px; border-color: var(--edge) }
+.leaflet-bar a:hover { background: #ffffff15 }
+.leaflet-bar a.leaflet-disabled { color: #768394 }
+footer { font-size: 12px; color: #bac3d1; padding-block: 7px; border-top: 1px solid var(--edge) }
+footer a { color: inherit; text-decoration: none }
+#position { font-variant-numeric: tabular-nums }
+dialog { width: min(470px,93vw); color: #e0e6ee; padding: 22px 26px }
+dialog::backdrop { background: #03050999 }
+dialog button { float: right; font-size: 26px }
+h2 { margin: 0 }
+h3 { font-size: 16px; margin-bottom: 6px }
+.credits { font-size: 13px; color: #bac3d1; margin-bottom: 0 }
+body:has(.loading-mask) #status:empty { display: block }
+body:has(.loading-mask) #status:empty::before { content: 'Loading dawn masks…' }
+.leaflet-cities-pane { pointer-events: none; z-index: 430 }
+.city-name {
+  position: absolute; margin-top: -10px; white-space: nowrap;
+  font: 600 13px/20px system-ui, sans-serif; color: #ffeed2;
+  text-shadow: 0 1px 3px black, 0 0 4px black, 0 0 6px black, 0 0 8px black;
+}
+#time, #language {
+  display: flex; padding: 3px; border: 1px solid var(--edge); border-radius: 10px;
+  background: #151e2a;
+}
+#time > span, #language button {
+  min-height: 34px; min-width: 38px; padding: 0 9px; justify-content: center;
+  font: 600 13px system-ui, sans-serif; color: #bbc6d6; gap: 0; border-radius: 7px;
+}
+#time { display: grid; grid-template-columns: 1fr 1fr; gap: 0 }
+#time > span { display: flex; align-items: center; gap: 6px }
+#time[aria-checked=false] > span:first-child,
+#time[aria-checked=true] > span:last-child,
+#language button[aria-pressed=true] { background: #ffce821c; color: var(--gold) }
+#language button:hover { color: var(--gold) }
+#labels[aria-pressed=true] { color: var(--gold) }
+#labels[aria-pressed=false] { color: #a7b3c5 }
+@media(max-width: 1010px) {
+  header, footer { padding: 8px; gap: 6px }
+  h1 { font-size: 16px }
+  h1 a { gap: 6px }
+  .logo { width: 26px }
+  .city { min-width: 0; max-width: 215px; flex: 1 }
+  select { width: 100%; min-width: 0; font-size: 14px; padding: 9px 26px 9px 8px }
+  .city svg:first-child, #labels span, #info span { display: none }
+  #labels, #info { padding: 3px }
+  .leaflet-top.leaflet-right .leaflet-control-zoom { margin: 8px }
+}
+@media(max-width: 760px) {
+  #time > span span, #language span { display: none }
+  #time > span, #language button { min-width: 33px; padding: 0 4px }
+  footer { font-size: 11px }
+}
+@media(max-width: 540px) {
+  header { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "brand time language" "city city tools" }
+  h1 { grid-area: brand; font-size: clamp(13px, 4vw, 16px) }
+  .logo { width: 22px }
+  #time { grid-area: time }
+  #language { grid-area: language }
+  .city { grid-area: city; max-width: none }
+  #labels, #info { grid-area: tools; width: 36px }
+  #labels { justify-self: start }
+  #info { justify-self: end }
+}
+/* Hide duplicate worlds without clipping Leaflet's zoom controls. */
+#map::before, #map::after {
+  content: ''; position: absolute; top: 0; bottom: 0; width: var(--gutter, 0);
+  background: #030509; z-index: 450; pointer-events: none;
+}
+#map::before { left: 0 }
+#map::after { right: 0 }

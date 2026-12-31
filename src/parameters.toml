@@ -1,0 +1,178 @@
+# Shared settings of the generator. Coefficients that belong to a single
+# formula stay beside that formula in the code.
+
+[defaults]
+zoom = 10
+world_zoom = [0, 12] # Inclusive range for a complete atlas.
+
+# Increase the version when a code change alters output pixels or checkpoint files.
+# Unfinished builds resume and regions merge only within one version.
+[render]
+version = 1
+
+[limits]
+reserve_gib = 2
+
+# Samples along one side of a logical zoom 9 cell, and of an XYZ tile. The code
+# relies on these ratios (side = 2 * cell), so they are not tuning options.
+[grid]
+# Every image is rendered on the zoom 12 grid and then reduced.
+render_zoom = 12
+side = 2048
+# Geography at zoom 11.
+cell = 1024
+observation = 192
+tile = 256
+
+[color]
+background = [3, 5, 9]
+luma_weights = [0.299, 0.587, 0.114]
+# A tile whose brightest pixel stays at or below this luma counts as unlit.
+unlit_luma = 6
+
+[lamps]
+dark_radiance = 0.4
+# Relative lamp power from open road to dense frontage (35% built cover).
+# Bridges and expressways use the open end. Checked on Tokyo Bay at Z11.
+open_road = 0.20
+frontage = 0.70
+# Lamp intervals in metres. Short paths use the same randomized rounding.
+street_step_m = 24
+main_step_m = 48
+# Relative power per 100 m before frontage and satellite weighting.
+# Calibrated on Z11 road and neighborhood samples in Tokyo and Los Angeles.
+major = 1.136
+local = 0.048
+# Standard deviation of the variation in log power.
+variation = 0.35
+# Fraction of tower light carried by individually visible lamps.
+single_buildings = 0.25
+single_flux = 1.5
+# Shops per 25 m of street in dense low blocks, and in addition in tall ones.
+shops = 0.22
+shops_center = 2.4
+shop_flux = 0.153
+# Fraction of shop light placed on an adjacent built pixel when available.
+shop_building_share = 0.05
+# Peak extra shop density and Gaussian width, checked along the Keio Line.
+station_shops = 4.0
+station_m = 190
+# Light where main road pieces meet, relative to one emitter per 30 m square.
+junction_flux = 1.2
+# Share of the light on industrial, rail and airstrip ground that stays even, and the
+# mean flux of the irregular single lights that carry the rest.
+works_even = 0.35
+works_flux = 1.2
+# Share of light missing in parks, forests and fields.
+green_reduction = 0.9
+# Share of building lights that a dawn mask switches off.
+off_before_dawn = 0.5
+
+[lamps.masts]
+# Area per mast in multiples of a 30 m square. Piers are narrowest.
+# Light gates correspond to display levels 96, 48 and 64 on the square-root
+# calibration curve. All are visual assumptions rather than fixture surveys.
+waterfront = { area_units = 9, light_from = 36 }
+rail = { area_units = 12, light_from = 9 }
+airstrip = { area_units = 8, light_from = 16 }
+pier = { area_units = 6, light_from = 9 }
+# Edge sampling. Use full density within frontage_m of a building and
+# terminal_m of a terminal point. Open edges retain only share.
+# Mast spacing in metres was checked against the lit apron edges at Haneda.
+# Visual assumptions for floodlighting. direct_share is the fraction at
+# the fixture. reach_m is the outer radius of the illuminated pavement.
+apron = { direct_share = 0.08, reach_m = 130, spacing_m = 46, frontage_m = 90, terminal_m = 750, share = 0.6, light_from = 16 }
+
+# Bright peaks on land without mapped lights, for example mines. A peak
+# exceeds light_from and rises above its surroundings, both in nW/cm2/sr, while
+# mapped lights explain less than mapped_share of it. The other values give the
+# number of lamps, their spread and the share of the satellite light they carry.
+[lamps.isolated]
+light_from = 6
+rise = 3
+mapped_share = 0.003
+lamps = 8
+size_m = 70
+share = 0.15
+warm = 0.3
+
+# Linear RGB colors. Height, land use and roads shift the local mixture.
+[lamp_color]
+warm = [1.51, 0.92, 0.36]
+cool = [0.71, 1.04, 1.39]
+neutral = [1.04, 1.02, 0.89]
+warm_share = 0.36
+cool_share = 0.22
+road_warm = 0.13
+# Maximum increase in warm-lamp probability for the shop component.
+# Matched against bright road pixels in the Tokyo and LA Z11 samples.
+shop_warm = 0.32
+mast_warm = 0.1
+# Weight of the individual draw against the average color of the place.
+single_lamp = 0.7
+
+# During the evening, tall buildings and built-up station areas can be
+# brighter than during the 01:30 satellite pass. Cap their combined addition
+# at a fraction of observed radiance. Units are nW/cm²/sr per m³ per hectare.
+[evening]
+per_volume = 5e-4
+limit = 0.5
+
+# Match the satellite, spread each light and expose. See render.py.
+[exposure]
+# Ground size of a zoom 12 pixel that every filter below assumes, at all latitudes,
+# so that cells above each other filter their shared pixels alike. This is the size
+# near 35 degrees. On the ground the filters are wider toward the equator and
+# narrower toward the poles.
+filter_pixel_m = 31
+# Conversion from power per 900 m² to observed radiance.
+unit_radiance = 50
+# Compare average brightness over the approximate footprint of a VIIRS sample.
+sample_sigma_m = 200
+local_m = 1300
+max_gain = 2.5
+local_gain = 9
+# Optical widths in Z12 pixels. The halo receives only this share of
+# each lamp's power, with the same weights for the dawn mask.
+core_sigma_px = 0.5
+halo_sigma_px = 1.7
+halo_share = 0.15
+# Dimensionless exponential response and display curve. Chosen against
+# Z11 Tokyo, checking neighborhood contrast and the lights at Haneda.
+response = 0.74
+# Extra exposure divisor in bright urban areas. Target about 4% less Z11
+# display luminance in central Tokyo and Los Angeles.
+center_reduction = 0.09
+# Exponents for sparse and continuously lit neighborhoods.
+tone_sparse = 1.15
+tone_urban = 1.48
+toe = 0.01
+# Display values from shoulder_from to 1 are lowered by up to shoulder_depth, 1
+# staying 1. It separates the peaks in bright areas. Chosen by comparing images.
+shoulder_from = 0.6
+shoulder_depth = 0.06
+
+# Local contrast on the common Z12 grid. Widths are in Z12 pixels.
+block_sigma_px = 2.8
+district_sigma_px = 12
+# Gains calibrated on residential midtones and station areas in Tokyo at Z11.
+residential_detail = 0.16
+block_contrast = 1.2
+center_detail = 2.1
+
+[osm]
+# Kinds of water polygon in the tiles.
+water = ["ocean", "water", "lake", "basin", "riverbank"]
+major_roads = ["motorway", "trunk", "primary", "secondary", "tertiary"]
+local_roads = ["unclassified", "residential", "living_street"]
+
+[osm.land_use]
+green = ["park", "forest", "wood", "grass", "grassland", "cemetery", "golf_course", "farmland", "scrub", "meadow", "wetland", "garden", "nature_reserve", "recreation_ground"]
+trade = ["commercial", "retail"]
+home = ["residential"]
+industry = ["industrial"]
+rail = ["railway"]
+care = ["hospital"]
+air = ["aerodrome"]
+airstrip = ["runway", "taxiway"]
+pier = ["pier", "quay"]

@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=77.0.3"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "earth-nightlights"
+version = "1.0.0"
+description = "Generate nighttime imagery from satellite observations and geographic data"
+requires-python = ">=3.12"
+dynamic = ["dependencies"]
+license = "MIT AND CC-BY-4.0 AND ODbL-1.0"
+license-files = ["LICENSE", "LICENSE-CC-BY-4.0.txt", "CREDITS.md"]
+
+[project.urls]
+Repository = "https://github.com/nori8033/earth-nightlights"
+
+[project.scripts]
+earth-nightlights = "earth_nightlights.generate:cli"
+
+[tool.setuptools]
+packages = ["earth_nightlights"]
+package-dir = { earth_nightlights = "src" }
+
+[tool.setuptools.package-data]
+earth_nightlights = ["*.toml", "aprons.zip"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }

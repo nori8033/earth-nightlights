@@ -1,0 +1,74 @@
+<!doctype html>
+<!-- The public atlas is self-contained apart from the pinned libraries and the PMTiles archives. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#080e17">
+  <link rel="icon" href="data:,">
+  <title>Earth Nightlights · World atlas</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H" crossorigin="anonymous">
+  <link rel="stylesheet" href="atlas.css?v=4">
+  <script defer src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH" crossorigin="anonymous"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/pmtiles@4.3.0/dist/pmtiles.js" integrity="sha384-sbRi6hoEcyvy8Ae92XrinfKW1tLhIVWAeyb4DMQF50X4w93ICW9vjK0bHudXP/dJ" crossorigin="anonymous"></script>
+  <script defer src="cities.js?labels=2"></script>
+  <script defer src="labels.js?v=4"></script>
+  <script defer src="atlas.js?v=9"></script>
+</head>
+<body>
+  <header>
+    <h1><a href="https://github.com/nori8033/earth-nightlights" title="Earth Nightlights on GitHub">
+      <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
+        <circle cx="18" cy="18" r="16" stroke="#ffce82"/>
+        <path d="M3 23Q18 11 33 23M6 28Q18 20 30 28" stroke="#ffce82"/>
+        <path d="M18 5v10m-5-5h10M9 13v4m-2-2h4m15-5v4m-2-2h4"/>
+      </svg>
+      Earth Nightlights
+    </a></h1>
+    <label class="city">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 10q0 5-7 12-7-7-7-12a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>
+      <select aria-label="Jump to city" id="cities"><option value="" disabled>Jump to city</option></select>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+    </label>
+    <button id="labels" aria-label="Place names" aria-pressed="true" title="Place names">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v13H9l-5 4v-4H3ZM9 14l3-7 3 7m-5-2h4"/></svg>
+      <span>Cities</span>
+    </button>
+    <button id="time" type="button" role="switch" aria-checked="false" aria-label="Dawn" title="Midnight / Dawn" disabled>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 14A9 9 0 0 1 10 3a9 9 0 1 0 11 11Z"/></svg><span id="midnight-label">Midnight</span></span>
+      <span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 16a5 5 0 0 1 10 0M2 16h20M5 20h14M12 8V3m-7 7L3 8m16 2 2-2"/></svg><span id="dawn-label">Dawn</span></span>
+    </button>
+    <div id="language" role="group" aria-label="Map label language">
+      <button type="button" lang="ja" aria-label="地名を日本語で表示" title="日本語" value="ja">日<span>本語</span></button>
+      <button type="button" lang="en" aria-label="Show place names in English" title="English" value="en">EN</button>
+    </div>
+    <button id="info" aria-label="About this map" aria-haspopup="dialog">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.6"/></svg>
+      <span>About</span>
+    </button>
+  </header>
+  <main>
+    <div id="map" aria-label="Night lights. Drag or use arrow keys to pan."></div>
+    <div id="status" role="status">Loading night lights…</div>
+    <noscript>Enable JavaScript to explore the atlas.</noscript>
+  </main>
+  <footer>
+    <span id="position"></span>
+    <a id="attribution" href="https://www.openstreetmap.org/copyright">© OpenStreetMap</a>
+  </footer>
+  <dialog aria-labelledby="title">
+    <form method="dialog"><button aria-label="Close">×</button></form>
+    <h2 id="title">Earth Nightlights</h2>
+    <p>Explore modeled lights at zooms <span id="zooms">0–12</span>. Drag to move, scroll or pinch to zoom, or jump to a city. Copy the page URL to share a view.</p>
+    <p>Switch between Midnight and Dawn to see which lights dim before sunrise.</p>
+    <h3>Download PMTiles · v1</h3>
+    <a id="rgb" href="https://earth-nightlights.chizumon.dev/v1/earth.pmtiles">Night</a> &nbsp;
+    <a id="mask" href="https://earth-nightlights.chizumon.dev/v1/earth-dawn.pmtiles">Dawn mask</a>
+    <p class="credits">© 2026 Earth Nightlights contributors · Night imagery and dawn masks <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a> · <a href="https://github.com/nori8033/earth-nightlights/blob/main/CREDITS.md">Credits and reuse terms</a>.
+      Modeled from <a href="https://zenodo.org/records/17294744">annual VIIRS lights (EOG / OpenGeoHub)</a>,
+      <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a><span id="snapshot"></span> via Protomaps,
+      <a href="https://human-settlement.emergency.copernicus.eu/">GHSL © European Union 1995–2026</a>
+      and <a href="https://ourairports.com/">OurAirports</a>. Place names from <a href="https://www.naturalearthdata.com/">Natural Earth</a> (public domain) with five additional capital locations from <a href="https://www.wikidata.org/">Wikidata</a> (CC0).</p>
+  </dialog>
+</body>
+</html>
