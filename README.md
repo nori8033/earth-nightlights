@@ -24,10 +24,10 @@ The [web map](https://earth-nightlights.chizumon.dev/) shows both layers. Switch
 
 | Download | Size (bytes) | Contents |
 | --- | ---: | --- |
-| [earth.pmtiles](https://earth-nightlights.chizumon.dev/v1/earth.pmtiles) | 4,195,499,565 | Night colors, usable on their own |
-| [earth-dawn.pmtiles](https://earth-nightlights.chizumon.dev/v1/earth-dawn.pmtiles) | 3,447,247,044 | Optional mask giving the fraction of light that fades |
+| [earth.pmtiles](https://earth-nightlights.chizumon.dev/v1/earth.pmtiles) | 3,985,129,463 | Night colors, usable on their own |
+| [earth-dawn.pmtiles](https://earth-nightlights.chizumon.dev/v1/earth-dawn.pmtiles) | 3,364,560,290 | Optional mask giving the fraction of light that fades |
 
-Each v1 archive contains **948,777 tiles at Z0–12** in Web Mercator. The tiles are 256 × 256 lossless WebP images in PMTiles v3. Both archives include source credits and dataset versions. For production use, host your own copy and verify it against [SHA256SUMS](https://earth-nightlights.chizumon.dev/v1/SHA256SUMS).
+Each v1 archive contains **944,676 tiles at Z0–12** in Web Mercator. The tiles are 256 × 256 lossless WebP images in PMTiles v3. Both archives include source credits and dataset versions. For production use, host your own copy and verify it against [SHA256SUMS](https://earth-nightlights.chizumon.dev/v1/SHA256SUMS).
 
 Use the [PMTiles CLI](https://docs.protomaps.com/pmtiles/cli) to download just the Z12 tiles around Tokyo Station.
 
@@ -38,7 +38,7 @@ pmtiles extract https://earth-nightlights.chizumon.dev/v1/earth.pmtiles tokyo.pm
 
 For dawn, repeat the command with `earth-dawn.pmtiles` and a separate output file. Check that both `release_id` values match before [applying the dawn mask](docs/generation.md#use-the-results).
 
-The example above shows the original rendering. [Renderer version 3](docs/generation.md#renderer-version-3) changes the lamp colors, separates bright points in dense districts and filters out junction lights on water. Check the build version in the archive metadata when comparing releases.
+The preview image shows the original rendering. The current downloads use [renderer version 3](docs/generation.md#renderer-version-3), which changes the lamp colors, separates bright points in dense districts and filters out junction lights on water. Check the build version in the archive metadata when comparing releases.
 
 ## Generate your own tiles
 

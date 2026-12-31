@@ -7,7 +7,7 @@
 attribution = 'Map data <a href="https://www.openstreetmap.org/copyright">© OpenStreetMap contributors</a> via Protomaps. GHSL © European Union. VIIRS by EOG and OpenGeoHub. Rendered with <a href="https://github.com/nori8033/earth-nightlights">Earth Nightlights</a>.'
 
 [http]
-user_agent = "Earth-Nightlights/1.0.0"
+user_agent = "Earth-Nightlights/1.0.1"
 attempts = 4
 timeout_s = 90
 # Read ranges in blocks of this size and join requests separated by no more.
